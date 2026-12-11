@@ -36,6 +36,35 @@ Data preprocessing files are located in `src/data_processing/`:
 | `build_wili.py` | Generate the aligned WILI forecast windows. |
 | `selection_manifest.yaml` | Record source versions, region selection, and preprocessing settings. |
 
+To preprocess the four main datasets, point `--raw-root` to the directory containing the EpiLearn source files (`COVID_hosp_icu.pt`, `COVID_cases_deaths.pt`, and `Tycho_v1.0.0.pt`):
+
+```bash
+python src/data_processing/prepare_epilearn.py \
+  --raw-root /path/to/epilearn_files \
+  --output-dir data
+```
+
+<details>
+<summary>WILI preprocessing commands</summary>
+
+Replace `/path/to/ILINet.csv` with your CDC ILINet export.
+
+```bash
+python src/data_processing/build_wili_bundles.py \
+  --csv_path /path/to/ILINet.csv \
+  --output_dir data/wili_base \
+  --context_len 8 --pred_len 4 \
+  --holdout_season 2019/20
+
+python src/data_processing/build_wili.py \
+  --base_bundle data/wili_base/wili_national_holdout_2019_20_L8_H4_perregion.pt \
+  --csv_path /path/to/ILINet.csv \
+  --output_path data/wili_aligned_full/wili_national_holdout_2019_20_L8_H4_epifnpaxis_h3_fullaligned.pt \
+  --horizon 3
+```
+
+</details>
+
 ## 3. Train a model
 
 For Hospital Admissions with seed 42:
@@ -57,9 +86,7 @@ To run another dataset, replace the configuration and choose a distinct run name
 | Mumps | `configs/main/mumps.yaml` |
 | WILI abnormal season | `configs/wili/episst_l8_h4_seed42.yaml` |
 
-Use **seeds 42–46** for each main benchmark and **42–44** for the WILI case study. The `--seed` argument overrides the seed in the configuration.
-
-The main runs use AdamW, batch size 32, up to 100 epochs, and early stopping on validation total loss with patience 10. WILI uses context/horizon 8/4, up to 60 epochs, and validation MSE for early stopping. The configurations contain the selected settings; shared defaults are in `src/episst/training/pipeline_config.py`.
+Use seeds **42–46** for the main benchmarks and **42–44** for the WILI case study. Set the seed with `--seed`. Training settings are specified in the YAML configurations, with shared defaults in `src/episst/training/pipeline_config.py`.
 
 Training saves:
 
