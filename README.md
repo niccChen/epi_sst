@@ -1,28 +1,44 @@
 # EPI-SST
 
-Code for EPI-SST, including the model, data preprocessing, training, and evaluation.
+This is the codebase for our **AAAI-27** paper:
 
-## Environment
+**EPI-SST: Renewal-Structured State-Space Transformers for Epidemic Forecasting**
 
-- Linux with an NVIDIA GPU for training; CPU execution is also supported.
-- Python 3.10 or newer.
-- PyTorch, NumPy, SciPy, pandas, and PyYAML; dependency ranges are listed in `requirements.txt`.
+[Paper and appendix](https://arxiv.org/abs/2611.20352)
 
-The reference EPI-SST experiments used **one NVIDIA RTX A6000 GPU with 48 GB memory**, Linux 6.8, PyTorch 2.5.1 with CUDA 12.1, and cuDNN 9.1. Use a Python version compatible with the selected PyTorch build; Python 3.11 is suitable for PyTorch 2.5.1.
+The repository provides the EPI-SST model, data preprocessing, training, and evaluation code.
+
+## 1. Set up the environment
+
+Use **Python 3.10+** and install the dependencies:
 
 ```bash
+git clone https://github.com/niccChen/epi_sst.git
+cd epi_sst
+
 python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-Run the following commands from the repository root. The scripts select CUDA when available. Set `EPISST_DEVICE=cpu` to run on CPU.
+The reference EPI-SST experiments ran on **one NVIDIA RTX A6000 GPU with 48 GB memory**, using Linux 6.8, PyTorch 2.5.1, CUDA 12.1, and cuDNN 9.1. Python 3.11 is compatible with this PyTorch version.
 
-## Prepare the data
+The scripts use CUDA when available. For CPU execution, prefix a command with `EPISST_DEVICE=cpu`.
 
-### Four main benchmarks
+## 2. Prepare the data
 
-Obtain the EpiLearn source files `COVID_hosp_icu.pt`, `COVID_cases_deaths.pt`, and `Tycho_v1.0.0.pt`, and place them in `data/raw/epilearn/`.
+### Main benchmarks
+
+Obtain the following EpiLearn source files and arrange them as follows:
+
+```text
+data/raw/epilearn/
+├── COVID_hosp_icu.pt
+├── COVID_cases_deaths.pt
+└── Tycho_v1.0.0.pt
+```
+
+Run:
 
 ```bash
 python src/data_processing/prepare_epilearn.py \
@@ -30,9 +46,12 @@ python src/data_processing/prepare_epilearn.py \
   --output-dir data
 ```
 
-This builds the Hospital Admissions, COVID Deaths, Measles, and Mumps inputs using the recorded region selection, chronological splits, training-only normalization, and window construction. Source-file hashes and selection settings are in `src/data_processing/selection_manifest.yaml`.
+This generates the inputs for **Hospital Admissions, COVID Deaths, Measles, and Mumps** at the paths expected by the training configurations. Preprocessing uses chronological 70/10/20 splits, training-only normalization, a context length of 12, and a prediction horizon of 8.
 
-### WILI case study
+Region selection and source-file hashes are recorded in `src/data_processing/selection_manifest.yaml`. Raw data are not included; use the recorded source versions to obtain the same experimental inputs. Dataset sources are described in the paper's appendix.
+
+<details>
+<summary><b>WILI abnormal-season data preparation</b></summary>
 
 Place the CDC ILINet export at `data/raw/wili/ILINet.csv`, then run:
 
@@ -50,11 +69,13 @@ python src/data_processing/build_wili.py \
   --horizon 3
 ```
 
-Raw data are not included. Use the original source versions to recover the same experimental inputs; later surveillance revisions may change the data. Dataset sources and preprocessing details are described in the [extended paper](https://arxiv.org/abs/2611.20352).
+The case study evaluates 33 three-week-ahead targets from 2019-W40 through 2020-W20. Later revisions of the source CSV may change the reconstructed data.
 
-## Train
+</details>
 
-For example, train the Hospital Admissions model with seed 42:
+## 3. Train a model
+
+For Hospital Admissions with seed 42:
 
 ```bash
 python scripts/train.py \
@@ -63,21 +84,31 @@ python scripts/train.py \
   --seed 42
 ```
 
-Use the corresponding configuration for each experiment:
+To run another dataset, replace the configuration and choose a distinct run name:
 
-| Experiment | Configuration | Context / horizon | Seeds |
-|---|---|---|---|
-| Hospital Admissions | `configs/main/hospital.yaml` | 12 / 8 | 42–46 |
-| COVID Deaths | `configs/main/deaths.yaml` | 12 / 8 | 42–46 |
-| Measles | `configs/main/measles.yaml` | 12 / 8 | 42–46 |
-| Mumps | `configs/main/mumps.yaml` | 12 / 8 | 42–46 |
-| WILI abnormal season | `configs/wili/episst_l8_h4_seed42.yaml` | 8 / 4 | 42–44 |
+| Dataset | Configuration |
+|---|---|
+| Hospital Admissions | `configs/main/hospital.yaml` |
+| COVID Deaths | `configs/main/deaths.yaml` |
+| Measles | `configs/main/measles.yaml` |
+| Mumps | `configs/main/mumps.yaml` |
+| WILI abnormal season | `configs/wili/episst_l8_h4_seed42.yaml` |
 
-The main experiments use AdamW, batch size 32, up to 100 epochs, and early stopping on validation total loss with patience 10. The WILI case study uses up to 60 epochs and early stopping on validation MSE. Model and dataset-specific settings are provided in the YAML files; shared defaults are in `src/episst/training/pipeline_config.py` and the model implementation. The command-line seed overrides the YAML seed.
+Use **seeds 42–46** for each main benchmark and **42–44** for the WILI case study. The `--seed` argument overrides the seed in the configuration.
 
-Each run saves `best_model.pt` and `hparams.yaml` under `checkpoints/<run_name>/`.
+The main runs use AdamW, batch size 32, up to 100 epochs, and early stopping on validation total loss with patience 10. WILI uses context/horizon 8/4, up to 60 epochs, and validation MSE for early stopping. The configurations contain the selected settings; shared defaults are in `src/episst/training/pipeline_config.py`.
 
-## Evaluate
+Training saves:
+
+```text
+checkpoints/hospital_s42/
+├── best_model.pt
+└── hparams.yaml
+```
+
+## 4. Evaluate the trained model
+
+Use the same configuration and run name:
 
 ```bash
 python scripts/evaluate.py \
@@ -86,8 +117,14 @@ python scripts/evaluate.py \
   --split test
 ```
 
-Evaluation saves the generated predictions, targets, log-variances, and a JSON metric summary in the run directory. No saved prediction arrays or checkpoints are distributed in this repository.
+The run directory will contain the generated predictions (`y_pred.npy`), targets (`y_true.npy`), log-variances (`y_logvar.npy`), and `eval_global_normalized.json`.
 
-The default JSON summary pools all forecast horizons in normalized space. To match the main tables, score **h=2:8** for Table 1 RMSE/MAE and score **h=4,5,6 separately** for Table 2 CRPS/CS/LS. Compute each seed's metrics first, then report their mean and sample standard deviation (`ddof=1`).
+**For comparison with the paper:**
 
-The WILI configuration provides its trained model settings. The paper's raw-scale, three-week-ahead WILI comparison additionally requires inverse normalization and the observation transformation described in the extended paper. Its plotting/scoring pipeline, the 12-season rolling study, baseline implementations, and ablation/intervention analyses are outside this compact repository.
+- **Table 1:** pool predictions over horizons **2–8** for RMSE and MAE.
+- **Table 2:** compute CRPS, CS, and LS separately at horizons **4, 5, and 6**.
+- Score each seed independently, then report the mean and sample standard deviation (`ddof=1`).
+
+The default JSON summary pools **all** forecast horizons in normalized space; it is not the Table 1/2 summary directly.
+
+The WILI configuration covers model training. Its raw-scale h=3 scoring additionally requires inverse normalization and the observation transformation described in the appendix. The WILI plotting/scoring pipeline, 12-season rolling study, baseline implementations, and ablation/intervention analyses are not included in this repository. No datasets, pretrained weights, or saved prediction arrays are distributed.
