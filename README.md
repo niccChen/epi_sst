@@ -29,7 +29,13 @@ The scripts use CUDA when available. For CPU execution, prefix a command with `E
 
 ### Main benchmarks
 
-Obtain the following EpiLearn source files and arrange them as follows:
+The repository does not contain a `data/` directory or raw datasets. Create the input directory first:
+
+```bash
+mkdir -p data/raw/epilearn
+```
+
+Download the following EpiLearn source files separately and place them in this directory:
 
 ```text
 data/raw/epilearn/
@@ -53,7 +59,13 @@ Region selection and source-file hashes are recorded in `src/data_processing/sel
 <details>
 <summary><b>WILI abnormal-season data preparation</b></summary>
 
-Place the CDC ILINet export at `data/raw/wili/ILINet.csv`, then run:
+Create the WILI input directory:
+
+```bash
+mkdir -p data/raw/wili
+```
+
+Download the CDC ILINet CSV separately and save it as `data/raw/wili/ILINet.csv`, then run:
 
 ```bash
 python src/data_processing/build_wili_bundles.py \
