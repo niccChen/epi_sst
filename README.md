@@ -25,65 +25,16 @@ The original experiments ran on **one NVIDIA RTX A6000 GPU with 48 GB memory**, 
 
 The scripts use CUDA when available. For CPU execution, prefix a command with `EPISST_DEVICE=cpu`.
 
-## 2. Prepare the data
+## 2. Data processing
 
-### Main benchmarks
+Data preprocessing files are located in `src/data_processing/`:
 
-The repository does not contain a `data/` directory or raw datasets. Create the input directory first:
-
-```bash
-mkdir -p data/raw/epilearn
-```
-
-Download the following EpiLearn source files separately and place them in this directory:
-
-```text
-data/raw/epilearn/
-├── COVID_hosp_icu.pt
-├── COVID_cases_deaths.pt
-└── Tycho_v1.0.0.pt
-```
-
-Run:
-
-```bash
-python src/data_processing/prepare_epilearn.py \
-  --raw-root data/raw/epilearn \
-  --output-dir data
-```
-
-This generates the inputs for **Hospital Admissions, COVID Deaths, Measles, and Mumps** at the paths expected by the training configurations. Preprocessing uses chronological 70/10/20 splits, training-only normalization, a context length of 12, and a prediction horizon of 8.
-
-Region selection and source-file hashes are recorded in `src/data_processing/selection_manifest.yaml`. Raw data are not included; use the recorded source versions to obtain the same experimental inputs. Dataset sources are described in the paper's appendix.
-
-<details>
-<summary><b>WILI abnormal-season data preparation</b></summary>
-
-Create the WILI input directory:
-
-```bash
-mkdir -p data/raw/wili
-```
-
-Download the CDC ILINet CSV separately and save it as `data/raw/wili/ILINet.csv`, then run:
-
-```bash
-python src/data_processing/build_wili_bundles.py \
-  --csv_path data/raw/wili/ILINet.csv \
-  --output_dir data/wili_base \
-  --context_len 8 --pred_len 4 \
-  --holdout_season 2019/20
-
-python src/data_processing/build_wili.py \
-  --base_bundle data/wili_base/wili_national_holdout_2019_20_L8_H4_perregion.pt \
-  --csv_path data/raw/wili/ILINet.csv \
-  --output_path data/wili_aligned_full/wili_national_holdout_2019_20_L8_H4_epifnpaxis_h3_fullaligned.pt \
-  --horizon 3
-```
-
-The case study evaluates 33 three-week-ahead targets from 2019-W40 through 2020-W20. Later revisions of the source CSV may change the reconstructed data.
-
-</details>
+| File | Purpose |
+|---|---|
+| `prepare_epilearn.py` | Preprocess Hospital Admissions, COVID Deaths, Measles, and Mumps. |
+| `build_wili_bundles.py` | Construct WILI seasonal splits. |
+| `build_wili.py` | Generate the aligned WILI forecast windows. |
+| `selection_manifest.yaml` | Record source versions, region selection, and preprocessing settings. |
 
 ## 3. Train a model
 
