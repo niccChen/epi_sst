@@ -1,0 +1,49 @@
+path_raw: data/wili_aligned_full/wili_national_holdout_2019_20_L8_H4_epifnpaxis_h3_fullaligned.pt
+model_type: patchtst_ssm_prob
+context_len: 8
+pred_len: 4
+seed: 42
+epochs: 60
+batch_size: 32
+learning_rate: 0.002
+weight_decay: 0.0
+patience: 10
+min_delta: 0.0001
+
+augment_context_features: false
+augment_region_id_feature: false
+region_id_feature_mode: one_hot
+
+nll_dist: gaussian
+nll_weight: 1.0
+point_loss_mode: gaussian_nll
+early_stop_metric: val_mse
+variance_reg_mode: prior
+lambda_sigma: 0.010
+variance_reg_m: -2.0
+variance_reg_c: 0.0
+
+use_latent_rollout: true
+use_attention_conditioning: true
+use_renewal_transition: true
+use_phase_adaptive_fusion: false
+
+uncertainty_act_out: true
+uncertainty_usst_direct_logvar: false
+learn_global_logvar_bias: true
+init_global_logvar_bias: 0.0
+sigma_detach_from_backbone: false
+logvar_hard_clamp_output: false
+logvar_min: -10.0
+logvar_max: 2.0
+
+d_model: 64
+d_z_ratio: 2.0
+n_heads: 4
+n_layers: 2
+patch_len: 3
+stride: 1
+ff_mult: 2
+dropout: 0.05
+
+log_loss_components: true
