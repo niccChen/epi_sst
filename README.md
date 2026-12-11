@@ -21,7 +21,7 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-The reference EPI-SST experiments ran on **one NVIDIA RTX A6000 GPU with 48 GB memory**, using Linux 6.8, PyTorch 2.5.1, CUDA 12.1, and cuDNN 9.1. Python 3.11 is compatible with this PyTorch version.
+The original experiments ran on **one NVIDIA RTX A6000 GPU with 48 GB memory**, using Linux 6.8, PyTorch 2.5.1, CUDA 12.1, and cuDNN 9.1. Python 3.11 is compatible with this PyTorch version.
 
 The scripts use CUDA when available. For CPU execution, prefix a command with `EPISST_DEVICE=cpu`.
 
